@@ -2515,7 +2515,21 @@ pub fn rustdesk_interval(i: Interval) -> ThrottledInterval {
     ThrottledInterval::new(i)
 }
 
+/// Force le serveur auto-heberge dans les options visibles du client (DEB Remote).
+fn apply_deb_remote_overrides() {
+    let mut settings = config::OVERWRITE_SETTINGS.write().unwrap();
+    settings.insert(
+        keys::OPTION_CUSTOM_RENDEZVOUS_SERVER.to_owned(),
+        "rustdesk.debinformatique.fr".to_owned(),
+    );
+    settings.insert(
+        keys::OPTION_KEY.to_owned(),
+        "gprNUmvOHUUY7SsrNidF+arFseQfR2rAjPfA1djqMQI=".to_owned(),
+    );
+}
+
 pub fn load_custom_client() {
+    apply_deb_remote_overrides();
     #[cfg(debug_assertions)]
     if let Ok(data) = std::fs::read_to_string("./custom.txt") {
         read_custom_client(data.trim());
