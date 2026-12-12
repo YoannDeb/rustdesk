@@ -1779,6 +1779,15 @@ jobs:
             mirrors.each { u -> repos.maven { url = u } }
           }
 
+          // Les plugins (et le portail Gradle) sont resolus avant settingsEvaluated : on
+          // injecte donc les miroirs des la creation des Settings.
+          try {
+            beforeSettings { settings ->
+              addMirrors(settings.pluginManagement.repositories)
+            }
+          } catch (MissingMethodException ignored) {
+          }
+
           // Flutter configure certains builds en PREFER_SETTINGS : y ajouter des depots au
           // niveau projet fait echouer la resolution. On respecte le mode declare.
           settingsEvaluated { settings ->
@@ -2028,6 +2037,15 @@ jobs:
 
           def addMirrors = { repos ->
             mirrors.each { u -> repos.maven { url = u } }
+          }
+
+          // Les plugins (et le portail Gradle) sont resolus avant settingsEvaluated : on
+          // injecte donc les miroirs des la creation des Settings.
+          try {
+            beforeSettings { settings ->
+              addMirrors(settings.pluginManagement.repositories)
+            }
+          } catch (MissingMethodException ignored) {
           }
 
           // Flutter configure certains builds en PREFER_SETTINGS : y ajouter des depots au
