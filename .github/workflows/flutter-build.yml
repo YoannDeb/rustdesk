@@ -186,6 +186,10 @@ jobs:
     name: ${{ matrix.job.target }}
     needs: [build-RustDeskTempTopMostWindow, generate-bridge]
     runs-on: ${{ matrix.job.os }}
+    # Windows-on-ARM n'a pas de SDK Flutter arm64 officiel : le snapshot x64 du tool ne tourne
+    # pas sur Dart arm64, donc `precache --windows` ne peut pas recuperer le moteur arm64.
+    # On garde le job visible sans faire echouer tout le run.
+    continue-on-error: ${{ matrix.job.arch == 'aarch64' }}
     strategy:
       fail-fast: false
       matrix:
@@ -1775,16 +1779,21 @@ jobs:
             mirrors.each { u -> repos.maven { url = u } }
           }
 
-          allprojects { project ->
-            addMirrors(project.repositories)
-            addMirrors(project.buildscript.repositories)
-          }
-
+          // Flutter configure certains builds en PREFER_SETTINGS : y ajouter des depots au
+          // niveau projet fait echouer la resolution. On respecte le mode declare.
           settingsEvaluated { settings ->
             addMirrors(settings.pluginManagement.repositories)
-            settings.gradle.allprojects { project ->
-              addMirrors(project.repositories)
-              addMirrors(project.buildscript.repositories)
+            def drm = settings.dependencyResolutionManagement
+            def mode = drm.repositoriesMode.get()
+            if (mode == org.gradle.api.initialization.resolve.RepositoriesMode.PREFER_SETTINGS ||
+                mode == org.gradle.api.initialization.resolve.RepositoriesMode.FAIL_ON_PROJECT_REPOS) {
+              addMirrors(drm.repositories)
+              drm.repositories.google()
+            } else {
+              settings.gradle.allprojects { project ->
+                addMirrors(project.repositories)
+                addMirrors(project.buildscript.repositories)
+              }
             }
           }
           EOF
@@ -2021,16 +2030,21 @@ jobs:
             mirrors.each { u -> repos.maven { url = u } }
           }
 
-          allprojects { project ->
-            addMirrors(project.repositories)
-            addMirrors(project.buildscript.repositories)
-          }
-
+          // Flutter configure certains builds en PREFER_SETTINGS : y ajouter des depots au
+          // niveau projet fait echouer la resolution. On respecte le mode declare.
           settingsEvaluated { settings ->
             addMirrors(settings.pluginManagement.repositories)
-            settings.gradle.allprojects { project ->
-              addMirrors(project.repositories)
-              addMirrors(project.buildscript.repositories)
+            def drm = settings.dependencyResolutionManagement
+            def mode = drm.repositoriesMode.get()
+            if (mode == org.gradle.api.initialization.resolve.RepositoriesMode.PREFER_SETTINGS ||
+                mode == org.gradle.api.initialization.resolve.RepositoriesMode.FAIL_ON_PROJECT_REPOS) {
+              addMirrors(drm.repositories)
+              drm.repositories.google()
+            } else {
+              settings.gradle.allprojects { project ->
+                addMirrors(project.repositories)
+                addMirrors(project.buildscript.repositories)
+              }
             }
           }
           EOF
