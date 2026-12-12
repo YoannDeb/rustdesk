@@ -238,6 +238,20 @@ jobs:
         with:
           version: ${{ env.LLVM_VERSION }}
 
+      - name: Ensure unzip for flutter-action
+        # subosito/flutter-action extrait le SDK avec `unzip`, absent du bash des runners
+        # Windows recents : setup.sh echoue en silence ("unzip: command not found") et laisse
+        # le toolcache vide, d'ou "flutter is not recognized" dans les etapes suivantes.
+        shell: pwsh
+        run: |
+          if (-not (Get-Command unzip -ErrorAction SilentlyContinue)) {
+            choco install unzip -y --no-progress
+            $chocoBin = Join-Path $env:ProgramData 'chocolatey\bin'
+            $chocoBin | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+            $env:PATH = "$chocoBin;$env:PATH"
+          }
+          unzip -v | Select-Object -First 1
+
       - name: Install flutter
         id: flutter
         # arm64 builds with FLUTTER_WINDOWS_ARM_VERSION (>=3.44); x64 stays on FLUTTER_VERSION.
@@ -257,14 +271,13 @@ jobs:
         run: |
           $bin = Join-Path $env:FLUTTER_ROOT 'bin'
           Write-Host "flutter bin: $bin"
-          if (-not (Get-Command flutter -ErrorAction SilentlyContinue)) {
-            $bin | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
-            $env:PATH = "$bin;$env:PATH"
-            Write-Host "PATH complete"
-          } else {
-            Write-Host "flutter deja dans PATH"
+          if (-not (Test-Path (Join-Path $bin 'flutter.bat'))) {
+            Write-Error "SDK Flutter absent de $bin (flutter-action n'a pas extrait l'archive)."
+            exit 1
           }
-          (Get-Command flutter).Source
+          $bin | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+          $env:PATH = "$bin;$env:PATH"
+          & (Join-Path $bin 'flutter.bat') --version
 
       - name: Force arm64 Dart SDK + engine
         # The x64 SDK subosito installs bundles an x64 Dart with a matching engine-dart-sdk.stamp,
@@ -1745,6 +1758,38 @@ jobs:
           name: librustdesk.so.${{ matrix.job.target }}
           path: ./target/${{ matrix.job.target }}/release/liblibrustdesk.so
 
+      - name: Mirror Maven Central for Gradle
+        # repo.maven.apache.org renvoie 429 (rate limit) aux IP des runners GitHub, ce qui casse
+        # :gradle:compileGroovy. Un init script Gradle ajoute des miroirs de Maven Central a tous
+        # les projets, y compris le build inclus `:gradle` des outils Flutter.
+        shell: bash
+        run: |
+          mkdir -p ~/.gradle/init.d
+          cat > ~/.gradle/init.d/maven-mirrors.gradle <<'EOF'
+          def mirrors = [
+            'https://maven-central.storage-download.googleapis.com/maven2/',
+            'https://repo1.maven.org/maven2/',
+          ]
+
+          def addMirrors = { repos ->
+            mirrors.each { u -> repos.maven { url = u } }
+          }
+
+          allprojects { project ->
+            addMirrors(project.repositories)
+            addMirrors(project.buildscript.repositories)
+          }
+
+          settingsEvaluated { settings ->
+            addMirrors(settings.pluginManagement.repositories)
+            settings.gradle.allprojects { project ->
+              addMirrors(project.repositories)
+              addMirrors(project.buildscript.repositories)
+            }
+          }
+          EOF
+          cat ~/.gradle/init.d/maven-mirrors.gradle
+
       - name: Build rustdesk
         shell: bash
         env:
@@ -1958,6 +2003,38 @@ jobs:
         with:
           name: librustdesk.so.i686-linux-android
           path: ./flutter/android/app/src/main/jniLibs/x86
+
+      - name: Mirror Maven Central for Gradle
+        # repo.maven.apache.org renvoie 429 (rate limit) aux IP des runners GitHub, ce qui casse
+        # :gradle:compileGroovy. Un init script Gradle ajoute des miroirs de Maven Central a tous
+        # les projets, y compris le build inclus `:gradle` des outils Flutter.
+        shell: bash
+        run: |
+          mkdir -p ~/.gradle/init.d
+          cat > ~/.gradle/init.d/maven-mirrors.gradle <<'EOF'
+          def mirrors = [
+            'https://maven-central.storage-download.googleapis.com/maven2/',
+            'https://repo1.maven.org/maven2/',
+          ]
+
+          def addMirrors = { repos ->
+            mirrors.each { u -> repos.maven { url = u } }
+          }
+
+          allprojects { project ->
+            addMirrors(project.repositories)
+            addMirrors(project.buildscript.repositories)
+          }
+
+          settingsEvaluated { settings ->
+            addMirrors(settings.pluginManagement.repositories)
+            settings.gradle.allprojects { project ->
+              addMirrors(project.repositories)
+              addMirrors(project.buildscript.repositories)
+            }
+          }
+          EOF
+          cat ~/.gradle/init.d/maven-mirrors.gradle
 
       - name: Build rustdesk
         shell: bash
