@@ -344,18 +344,20 @@ def generate_control_file(version):
     control_file_path = "../res/DEBIAN/control"
     system2('/bin/rm -rf %s' % control_file_path)
 
-    content = """Package: rustdesk
+    content = """Package: deb-remote
 Section: net
 Priority: optional
 Version: %s
 Architecture: %s
-Maintainer: rustdesk <info@rustdesk.com>
-Homepage: https://rustdesk.com
+Maintainer: DEB Informatique <contact@debinformatique.fr>
+Homepage: https://debinformatique.fr
 Depends: libgtk-3-0t64 | libgtk-3-0, libxcb-randr0, libxdo3 | libxdo4, libxfixes3, libxcb-shape0, libxcb-xfixes0, libasound2t64 | libasound2, libsystemd0, curl, libva2, libva-drm2, libva-x11-2, libgstreamer-plugins-base1.0-0, gstreamer1.0-pipewire%s
 Recommends: libayatana-appindicator3-1, libdrm2 (>= 2.4.101), libegl1, libgles2
-Conflicts: rustdesk-unattended-wayland
-Replaces: rustdesk-unattended-wayland
-Description: A remote control software.
+Conflicts: rustdesk, rustdesk-unattended-wayland
+Replaces: rustdesk, rustdesk-unattended-wayland
+Description: DEB Remote - prise en main a distance
+ Client de prise en main a distance base sur RustDesk, preconfigure
+ pour le serveur rustdesk.debinformatique.fr.
 
 """ % (version, get_deb_arch(), get_deb_extra_depends())
     file = open(control_file_path, "w")
