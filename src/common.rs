@@ -2526,6 +2526,18 @@ fn apply_deb_remote_overrides() {
         keys::OPTION_KEY.to_owned(),
         "gprNUmvOHUUY7SsrNidF+arFseQfR2rAjPfA1djqMQI=".to_owned(),
     );
+    // Le transport WebSocket passe en wss:// seulement si l'API server est en https,
+    // et le serveur OSS n'a pas d'API : on renseigne l'URL https (donc wss en secours)
+    // tout en coupant l'enregistrement pour qu'aucun appel /api/* ne parte.
+    settings.insert(
+        keys::OPTION_API_SERVER.to_owned(),
+        "https://rustdesk.debinformatique.fr".to_owned(),
+    );
+    drop(settings);
+    config::BUILTIN_SETTINGS
+        .write()
+        .unwrap()
+        .insert(keys::OPTION_REGISTER_DEVICE.to_owned(), "N".to_owned());
 }
 
 pub fn load_custom_client() {

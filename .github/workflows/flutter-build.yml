@@ -1014,6 +1014,9 @@ jobs:
     name: ${{ matrix.job.target }}
     runs-on: ${{ matrix.job.os }}
     needs: [generate-bridge]
+    # Sans plafond, un "Install build runtime" bloque (brew) laissait le run en
+    # cours pendant 6 h et empechait la publication des autres plateformes.
+    timeout-minutes: 75
     strategy:
       fail-fast: false
       matrix:
