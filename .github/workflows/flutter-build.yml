@@ -171,10 +171,13 @@ jobs:
               target: windows-2022,
               platform: x64,
             }
-          - {
-              target: windows-11-arm,
-              platform: ARM64,
-            }
+          # ARM64 : le runner windows-11-arm manque de memoire pour le compilateur MSVC
+          # (C1076 "internal heap limit reached") et fait echouer tout le run. Windows ARM64
+          # n'est pas livre (pas de SDK Flutter arm64), donc ce job reste sur x64 uniquement.
+          # - {
+          #     target: windows-11-arm,
+          #     platform: ARM64,
+          #   }
     with:
       upload-artifact: ${{ inputs.upload-artifact }}
       target: ${{ matrix.job.target }}
